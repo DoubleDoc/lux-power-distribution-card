@@ -294,7 +294,7 @@ generator:
 | `thd_entity` | Generator voltage THD (%). One entity, as `frequency_entity`. With `architecture: battery` it's shown whenever the generator is, 0% included. |
 | `running_entity` | An on/off entity. While `on`, the generator is always shown, with every configured reading (zeros too). While `off` or when not set, it's shown only while power is above `active_threshold`, and zero voltage/frequency are hidden. Either way, the feed into the battery only animates while power is above 0. |
 | `active_threshold` | Watts. Default 0. |
-| `add_to_battery_flow` | Default `true`: generator power is added to the battery flow, so the battery's charge power and runtime show the total from the inverter and the generator. |
+| `add_to_battery_flow` | Default `true`: generator power counts towards the battery. The arrow and label between the inverter and the battery still show the inverter's own flow, and a `Net` line under the battery voltage shows the battery's total (inverter plus generator; `+` charging, `−` discharging) while the generator adds power. The runtime uses that total. |
 
 With `architecture: battery` the generator belongs to the whole battery bank, so it's shown (and added to the battery flow) in the parallel view or when `inverter_count` is 1.
 

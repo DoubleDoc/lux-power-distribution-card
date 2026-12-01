@@ -1225,19 +1225,24 @@ class LuxPowerDistributionCard extends LitElement implements LovelaceCard {
     let battery_bottom_runtime: TemplateResult | typeof nothing = nothing;
     if (this._config.battery) {
       const battery_soc = this.getBatterySoc(this._index);
-      const battery_flow = this.getBatteryFlow(this._index) + (gen?.active && gen.addToBattery ? gen.power : 0);
+      // The inverter <-> battery arrow and its label show the inverter's own flow. A DC-coupled
+      // generator charges the batteries directly, so the battery's net flow (for the runtime and the
+      // "Net" line) is the inverter's flow plus the generator's power.
+      const gen_add = gen?.active && gen.addToBattery ? gen.power : 0;
+      const inverter_flow = this.getBatteryFlow(this._index);
+      const battery_flow = inverter_flow + gen_add;
       battery_image = isNaN(battery_soc)
         ? html`<img src=${getBase64Data(base64Images.Battery5)} style="opacity: 0.35" />`
         : html`<img src=${getBatteryImage(battery_soc)} />`;
 
       let header_text = '0 W';
       let sub_text = 'Idle';
-      if (battery_flow < 0) {
-        header_text = `${Math.abs(battery_flow)} W`;
+      if (inverter_flow < 0) {
+        header_text = `${Math.abs(inverter_flow)} W`;
         sub_text = 'Discharge Power';
         battery_arrow = ARROW_RIGHT;
-      } else if (battery_flow > 0) {
-        header_text = `${battery_flow} W`;
+      } else if (inverter_flow > 0) {
+        header_text = `${inverter_flow} W`;
         sub_text = 'Charge Power';
         battery_arrow = ARROW_LEFT;
       }
@@ -1251,8 +1256,14 @@ class LuxPowerDistributionCard extends LitElement implements LovelaceCard {
       let battery_top_runtime: TemplateResult | typeof nothing = nothing;
       // A shared battery is drained by every inverter, so its runtime uses the combined flow in every view.
       const shared = this.getSharedBatteryIndex();
-      const runtime_flow =
-        shared === null ? battery_flow : this.getBatteryFlow(-1) + (gen?.active && gen.addToBattery ? gen.power : 0);
+      const runtime_flow = shared === null ? battery_flow : this.getBatteryFlow(-1) + gen_add;
+      // While the generator adds power, show the battery's net flow (+ charging, − discharging).
+      const net_info =
+        gen_add > 0
+          ? html`<p class="sub-text">
+              Net ${battery_flow > 0 ? '+' : battery_flow < 0 ? '−' : ''}${Math.abs(battery_flow)} W
+            </p>`
+          : nothing;
       if (
         this._config.battery.capacity_ah_entities &&
         this._config.battery.voltage_entities &&
@@ -1319,7 +1330,7 @@ class LuxPowerDistributionCard extends LitElement implements LovelaceCard {
         <div>
           <p class="header-text">${isNaN(battery_soc) ? '–' : battery_soc} %</p>
           <p class="header-text">${this.getBatteryVoltage(this._index)}</p>
-          ${battery_top_runtime}
+          ${net_info} ${battery_top_runtime}
         </div>
       `;
     }
